@@ -1,0 +1,17 @@
+// APIキーの自動読み込み設定（任意）
+//
+// 使い方:
+//   1. このファイルをコピーして「config.local.js」という名前にする
+//   2. 下の '' の中にAPIキーを貼り付ける（使うほうだけでOK）
+//   3. アプリをリロードすると、入力ダイアログなしでAI読み取りが使えます
+//
+// 注意: config.local.js は自分のPC専用です。他人と共有したり、
+//       GitHubなどにコミットしたりしないでください。
+window.MADORI_KEYS = {
+  gemini: '',  // aistudio.google.com → 「Get API key」で無料取得
+  claude: '',  // console.anthropic.com → API Keys（有料）
+};
+
+// 任意: Geminiのモデルを変える場合（既定は gemini-2.5-flash）
+// 精度重視なら 'gemini-2.5-pro'（無料枠は回数が少なめ）
+// window.MADORI_GEMINI_MODEL = 'gemini-2.5-pro';

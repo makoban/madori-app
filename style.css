@@ -1,0 +1,235 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  font-family: "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  font-size: 13px;
+  color: #2b2823;
+  background: #eceae4;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ---- ヘッダー ---- */
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: #2b2f36;
+  color: #f2f0ea;
+  flex-wrap: wrap;
+}
+header h1 { font-size: 15px; font-weight: 600; margin-right: 8px; white-space: nowrap; }
+header .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.2); }
+
+.tool-btn, .tab-btn, header button, header select, .file-label {
+  background: #3a4049;
+  color: #e8e6df;
+  border: 1px solid #4a515c;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tool-btn:hover, .tab-btn:hover, header button:hover, .file-label:hover { background: #48505c; }
+.tool-btn.active, .tab-btn.active { background: #2f7fe0; border-color: #2f7fe0; color: #fff; }
+header select { padding: 5px 6px; }
+#file-import { display: none; }
+
+/* ---- レイアウト ---- */
+main { flex: 1; display: flex; min-height: 0; }
+
+#palette {
+  width: 190px;
+  background: #f7f5f0;
+  border-right: 1px solid #ddd8cd;
+  overflow-y: auto;
+  padding: 10px;
+  flex-shrink: 0;
+}
+#palette h2, #inspector h2 {
+  font-size: 12px;
+  color: #8a8378;
+  margin-bottom: 8px;
+  letter-spacing: 0.05em;
+}
+/* ---- 間取り図読み取りパネル ---- */
+#floorplan-panel { margin-bottom: 14px; }
+.panel-btn {
+  display: block;
+  width: 100%;
+  padding: 7px 8px;
+  margin-bottom: 6px;
+  background: #fff;
+  border: 1px solid #d5cfc2;
+  border-radius: 8px;
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+  color: #2b2823;
+}
+.panel-btn:hover { background: #f0ede5; }
+.panel-btn.primary { background: #2f7fe0; border-color: #2f7fe0; color: #fff; font-weight: 600; }
+.panel-btn.primary:hover { background: #2a70c6; }
+.panel-btn.primary:disabled { background: #9db9d8; border-color: #9db9d8; cursor: wait; }
+.panel-btn input[type="file"] { display: none; }
+#bg-controls .bg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 11.5px;
+  color: #6f695e;
+  white-space: nowrap;
+}
+#bg-controls .bg-row select { min-width: 0; }
+#bg-controls input[type="range"] { flex: 1; }
+#bg-controls select {
+  flex: 1;
+  padding: 4px 6px;
+  border: 1px solid #d5cfc2;
+  border-radius: 6px;
+  font-size: 12px;
+  background: #fff;
+  color: #2b2823;
+}
+.tool-btn.mini {
+  flex: 1;
+  background: #fff;
+  color: #2b2823;
+  border: 1px solid #d5cfc2;
+  padding: 5px 4px;
+  font-size: 11.5px;
+}
+.tool-btn.mini:hover { background: #f0ede5; }
+.tool-btn.mini.active { background: #2f7fe0; border-color: #2f7fe0; color: #fff; }
+#ai-status { margin-top: 6px; color: #2f7fe0; }
+
+.pal-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin-bottom: 5px;
+  background: #fff;
+  border: 1px solid #e2ddd2;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+}
+.pal-item:hover { border-color: #2f7fe0; box-shadow: 0 1px 4px rgba(47,127,224,0.2); }
+.pal-swatch { width: 22px; height: 22px; border-radius: 5px; border: 1px solid rgba(0,0,0,0.15); flex-shrink: 0; }
+.pal-text { display: flex; flex-direction: column; min-width: 0; }
+.pal-label { font-size: 12px; font-weight: 600; }
+.pal-size { font-size: 10px; color: #9a9284; }
+
+/* ---- ステージ ---- */
+#stage { flex: 1; position: relative; min-width: 0; }
+#canvas2d, #canvas3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#stage[data-view="2d"] #canvas3d, #stage[data-view="2d"] #view3d-bar { display: none; }
+#stage[data-view="3d"] #canvas2d { display: none; }
+
+#hint {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  background: rgba(43,47,54,0.85);
+  color: #e8e6df;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 11px;
+  pointer-events: none;
+}
+#stage[data-view="3d"] #hint { display: none; }
+
+#view3d-bar { position: absolute; top: 10px; left: 10px; }
+#view3d-bar button {
+  background: rgba(43,47,54,0.85);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#view3d-error[hidden] { display: none; }
+#view3d-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f1ea;
+  color: #a33;
+  padding: 30px;
+  text-align: center;
+}
+
+/* ---- インスペクタ・分析 ---- */
+#inspector {
+  width: 300px;
+  background: #f7f5f0;
+  border-left: 1px solid #ddd8cd;
+  overflow-y: auto;
+  padding: 12px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#inspector section { background: #fff; border: 1px solid #e2ddd2; border-radius: 10px; padding: 10px 12px; }
+#inspector h3 { font-size: 13px; margin-bottom: 6px; }
+#inspector label { display: block; margin: 6px 0; font-size: 12px; color: #6f695e; }
+#inspector input, #inspector select {
+  width: 100%;
+  padding: 5px 7px;
+  margin-top: 3px;
+  border: 1px solid #d5cfc2;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.muted { color: #9a9284; font-size: 11.5px; line-height: 1.5; }
+.btn-row { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.btn-row button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #d5cfc2;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 12px;
+}
+.btn-row button:hover { background: #f0ede5; }
+.btn-row button.danger { color: #c0343a; border-color: #e3b6b8; }
+.btn-row button.danger:hover { background: #fbeaea; }
+
+#warnings { list-style: none; }
+#warnings li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  padding: 7px 6px;
+  border-bottom: 1px solid #efece4;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#warnings li:last-child { border-bottom: none; }
+#warnings li.ok { color: #1d7a52; }
+#warnings .badge {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#warnings .badge.error { background: #e5484d; }
+#warnings .badge.warn { background: #f08c14; }
+#warnings .badge.info { background: #3b82f6; }
+#warnings .badge.plain { background: transparent; font-size: 14px; }

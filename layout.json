@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "rooms": [
+    { "id": 1, "name": "LDK", "x": 0, "y": 0, "w": 4500, "h": 4500 },
+    { "id": 2, "name": "寝室", "x": 4500, "y": 0, "w": 2700, "h": 3600 }
+  ],
+  "openings": [
+    { "id": 10, "type": "door", "x": 4500, "y": 700, "orient": "v", "width": 780, "swing": -1, "hinge": 0 },
+    { "id": 11, "type": "door", "x": 900, "y": 4500, "orient": "h", "width": 780, "swing": -1, "hinge": 0 },
+    { "id": 12, "type": "window", "x": 2200, "y": 0, "orient": "h", "width": 1650, "swing": 1, "hinge": 0 },
+    { "id": 13, "type": "window", "x": 7200, "y": 1800, "orient": "v", "width": 1650, "swing": 1, "hinge": 0 }
+  ],
+  "furniture": [
+    { "id": 20, "key": "kitchen", "cx": 380, "cy": 1200, "rot": 270 },
+    { "id": 21, "key": "fridge", "cx": 410, "cy": 2700, "rot": 270 },
+    { "id": 22, "key": "tableD", "cx": 2750, "cy": 1700, "rot": 0 },
+    { "id": 23, "key": "chair", "cx": 2750, "cy": 1050, "rot": 0 },
+    { "id": 24, "key": "chair", "cx": 2750, "cy": 2350, "rot": 180 },
+    { "id": 25, "key": "tv55", "cx": 4240, "cy": 3300, "rot": 90 },
+    { "id": 26, "key": "sofa", "cx": 2100, "cy": 3400, "rot": 270 },
+    { "id": 27, "key": "bedD", "cx": 5600, "cy": 1100, "rot": 0 },
+    { "id": 28, "key": "shelf", "cx": 5900, "cy": 3340, "rot": 180 }
+  ]
+}

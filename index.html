@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>間取りシミュレーター</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <h1>🏠 間取りシミュレーター</h1>
+    <button class="tool-btn active" data-tool="select">↖ 選択</button>
+    <button class="tool-btn" data-tool="room">⬛ 部屋</button>
+    <button class="tool-btn" data-tool="door">🚪 ドア</button>
+    <button class="tool-btn" data-tool="window">🪟 窓</button>
+    <div class="sep"></div>
+    <button class="tab-btn active" data-view="2d">2D編集</button>
+    <button class="tab-btn" data-view="3d">3Dビュー</button>
+    <div class="sep"></div>
+    <select id="template-select">
+      <option value="">テンプレート…</option>
+    </select>
+    <button id="btn-export">💾 JSON書き出し</button>
+    <label class="file-label">📂 読み込み<input type="file" id="file-import" accept=".json"></label>
+  </header>
+
+  <main>
+    <aside id="palette">
+      <h2>間取り図の読み取り</h2>
+      <section id="floorplan-panel">
+        <label class="panel-btn">📷 間取り図画像を開く<input type="file" id="bg-file" accept="image/*"></label>
+        <div id="bg-controls" hidden>
+          <label class="bg-row">AIエンジン
+            <select id="ai-engine">
+              <option value="claude">Claude（高精度・有料）</option>
+              <option value="gemini">Gemini（無料枠あり）</option>
+            </select>
+          </label>
+          <button id="btn-ai" class="panel-btn primary">🤖 AIで自動読み取り</button>
+          <div class="bg-row">
+            <button class="tool-btn mini" data-tool="bgmove">✋ 画像移動</button>
+            <button class="tool-btn mini" data-tool="calib">📏 スケール</button>
+          </div>
+          <label class="bg-row">透明度 <input type="range" id="bg-opacity" min="10" max="100" value="50"></label>
+          <label class="bg-row"><input type="checkbox" id="bg-visible" checked> 下絵を表示</label>
+          <p class="muted" id="ai-status"></p>
+          <p class="muted">📏: 下絵上の2点をクリック→実距離(mm)を入力してスケールを合わせ、上からなぞって部屋を描けます</p>
+        </div>
+      </section>
+      <h2>家具・家電（実寸目安）</h2>
+      <div id="palette-items"></div>
+    </aside>
+
+    <section id="stage" data-view="2d">
+      <canvas id="canvas2d"></canvas>
+      <canvas id="canvas3d"></canvas>
+      <div id="hint">クリック:選択　ドラッグ:移動　R:回転/開き反転　Del:削除　ホイール:ズーム　右ドラッグ:パン</div>
+      <div id="view3d-bar"><button id="btn-refit">📷 カメラをリセット</button></div>
+      <div id="view3d-error" hidden>3Dライブラリ(three.js)の読み込みに失敗しました。ネットワーク接続を確認してください。</div>
+    </section>
+
+    <aside id="inspector">
+      <section>
+        <h2>選択中のオブジェクト</h2>
+        <div id="inspector-body"></div>
+      </section>
+      <section>
+        <h2>AI分析（動線・スペースチェック）</h2>
+        <ul id="warnings"></ul>
+      </section>
+      <section>
+        <h2>使い方</h2>
+        <p class="muted">
+          ① テンプレートを選ぶか「部屋」ツールでドラッグして部屋を描く<br>
+          ② 「ドア」「窓」ツールで壁をクリックして開口部を追加<br>
+          ③ 左のパレットから家具を追加してドラッグで配置（Rキーで回転）<br>
+          ④ 分析結果は右に自動表示。番号クリックで場所へジャンプ<br>
+          ⑤ 「3Dビュー」タブで立体表示（ドラッグで回転・ホイールでズーム）<br>
+          ⑥ 「JSON書き出し」→ Blenderで <code>blender/import_layout.py</code> を実行すると本格的な3Dモデル化
+        </p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- 任意: config.local.js があればAPIキーを自動読み込み（無ければ404で無視される） -->
+  <script src="config.local.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
