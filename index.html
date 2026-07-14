@@ -90,6 +90,17 @@
     </aside>
   </main>
 
+  <!-- AI解析中の進捗オーバーレイ（表示中は背面操作不可） -->
+  <div id="ai-overlay" hidden>
+    <div class="ai-modal">
+      <div class="spinner"></div>
+      <p id="ai-overlay-msg">AIが間取り図を解析中…</p>
+      <p id="ai-overlay-time">0秒経過</p>
+      <div class="ai-bar"><div class="ai-bar-fill"></div></div>
+      <button id="ai-cancel">キャンセル</button>
+    </div>
+  </div>
+
   <!-- 任意: config.local.js があればAPIキーを自動読み込み（無ければ404で無視される） -->
   <script src="config.local.js"></script>
   <script type="module" src="js/main.js"></script>

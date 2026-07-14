@@ -111,6 +111,7 @@ function removeSelected() {
 }
 
 window.addEventListener('keydown', e => {
+  if (!$('#ai-overlay').hidden) return; // AI解析中は操作禁止
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   if (e.key === 'r' || e.key === 'R') rotateSelected();
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); }
@@ -301,6 +302,33 @@ detectServer().then(info => {
   if (info) engineSel.closest('.bg-row').hidden = true;
 });
 
+// ---- AI解析中の進捗オーバーレイ（表示中は背面操作不可） ----------------------
+const aiOverlay = $('#ai-overlay');
+let aiAbort = null;
+let overlayTimer = null;
+
+function showAiOverlay() {
+  $('#ai-overlay-msg').textContent = 'AIが間取り図を解析中…';
+  $('#ai-overlay-time').textContent = '0秒経過（通常30秒〜1分）';
+  aiOverlay.hidden = false;
+  const t0 = Date.now();
+  overlayTimer = setInterval(() => {
+    const sec = Math.round((Date.now() - t0) / 1000);
+    $('#ai-overlay-time').textContent = `${sec}秒経過（通常30秒〜1分）`;
+  }, 1000);
+}
+
+function hideAiOverlay() {
+  aiOverlay.hidden = true;
+  clearInterval(overlayTimer);
+  overlayTimer = null;
+}
+
+$('#ai-cancel').addEventListener('click', () => {
+  if (aiAbort) aiAbort.abort();
+  $('#ai-overlay-msg').textContent = 'キャンセルしています…';
+});
+
 async function runAiRecognition() {
   if (!bgFile) { alert('先に間取り図画像を開いてください。'); return; }
   const serverInfo = await detectServer();
@@ -325,9 +353,11 @@ async function runAiRecognition() {
   const status = $('#ai-status');
   const btn = $('#btn-ai');
   btn.disabled = true;
+  aiAbort = new AbortController();
+  showAiOverlay();
   try {
-    const layout = await recognizeFloorplan(bgFile, { engine, apiKey: key },
-      msg => { status.textContent = msg; });
+    const layout = await recognizeFloorplan(bgFile, { engine, apiKey: key, signal: aiAbort.signal },
+      msg => { status.textContent = msg; $('#ai-overlay-msg').textContent = msg; });
     deserialize(JSON.stringify({ rooms: layout.rooms, openings: layout.openings, furniture: [] }));
     status.textContent = `✅ 読み取り完了: 部屋${layout.rooms.length}件・ドア/窓${layout.openings.length}件。数値は目安なので、下絵と重ねて確認・修正してください。`;
     fitView();
@@ -337,6 +367,12 @@ async function runAiRecognition() {
     runAnalysis();
   } catch (err) {
     console.error(err);
+    if (aiAbort.signal.aborted || (err && err.name === 'AbortError')) {
+      status.textContent = 'AI読み取りをキャンセルしました。';
+      hideAiOverlay();
+      btn.disabled = false;
+      return;
+    }
     status.textContent = '';
     const msg = (err && err.message) ? err.message : String(err);
     const keyProblem = engine !== 'server' && err && (err.status === 401 ||
@@ -355,6 +391,7 @@ async function runAiRecognition() {
       alert('読み取りに失敗しました: ' + msg);
     }
   } finally {
+    hideAiOverlay();
     btn.disabled = false;
   }
 }

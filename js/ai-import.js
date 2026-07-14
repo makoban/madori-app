@@ -117,12 +117,13 @@ export function detectServer() {
   return serverInfoPromise;
 }
 
-async function callServer(imageData, onStatus) {
-  onStatus('AIが間取り図を解析中…（キー不要・30秒〜1分ほどかかることがあります）');
+async function callServer(imageData, onStatus, signal) {
+  onStatus('AIが間取り図を解析中…');
   const resp = await fetch(apiBase() + '/api/recognize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ image: imageData, mimeType: 'image/png' }),
+    signal,
   });
   if (!resp.ok) {
     let msg = `HTTP ${resp.status}`;
@@ -146,21 +147,21 @@ async function fileToBase64Png(file, maxDim = 2000) {
   return canvas.toDataURL('image/png').split(',')[1];
 }
 
-export async function recognizeFloorplan(file, { engine = 'claude', apiKey }, onStatus = () => {}) {
+export async function recognizeFloorplan(file, { engine = 'claude', apiKey, signal }, onStatus = () => {}) {
   onStatus('画像を準備中…');
   const imageData = await fileToBase64Png(file);
-  const data = engine === 'server' ? await callServer(imageData, onStatus)
-    : engine === 'gemini' ? await callGemini(imageData, apiKey, onStatus)
-    : await callClaude(imageData, apiKey, onStatus);
+  const data = engine === 'server' ? await callServer(imageData, onStatus, signal)
+    : engine === 'gemini' ? await callGemini(imageData, apiKey, onStatus, signal)
+    : await callClaude(imageData, apiKey, onStatus, signal);
   return toLayout(data);
 }
 
-async function callClaude(imageData, apiKey, onStatus) {
+async function callClaude(imageData, apiKey, onStatus, signal) {
   onStatus('SDKを読み込み中…');
   const { default: Anthropic } = await loadSdk();
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 
-  onStatus('Claude が間取り図を解析中…（30秒〜数分かかることがあります）');
+  onStatus('Claude が間取り図を解析中…');
   const response = await client.messages.create({
     model: MODEL,
     max_tokens: 16000,
@@ -173,7 +174,7 @@ async function callClaude(imageData, apiKey, onStatus) {
         { type: 'text', text: PROMPT },
       ],
     }],
-  });
+  }, { signal });
 
   if (response.stop_reason === 'refusal') {
     throw new Error('AIがこの画像の解析を拒否しました。別の画像でお試しください。');
@@ -187,12 +188,13 @@ async function callClaude(imageData, apiKey, onStatus) {
   return JSON.parse(textBlock.text);
 }
 
-async function callGemini(imageData, apiKey, onStatus) {
-  onStatus(`Gemini(${geminiModel()}) が間取り図を解析中…（30秒〜1分ほどかかることがあります）`);
+async function callGemini(imageData, apiKey, onStatus, signal) {
+  onStatus(`Gemini(${geminiModel()}) が間取り図を解析中…`);
   const resp = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel()}:generateContent`,
     {
       method: 'POST',
+      signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{
