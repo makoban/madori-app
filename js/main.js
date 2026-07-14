@@ -15,10 +15,53 @@ if (!loadLocal()) loadTemplate('ldk1');
 // ---- 2Dエディタ -----------------------------------------------------------
 const canvas2d = $('#canvas2d');
 const editor = new Editor2D(canvas2d, {
-  onChange: () => { saveLocal(); scheduleAnalysis(); },
+  onChange: () => commit(),
   onSelect: () => renderInspector(),
   onToolReset: () => setTool('select'),
 });
+
+// ---- 履歴（元に戻す / やり直す） -------------------------------------------
+const history = [];
+let histIndex = -1;
+const HIST_MAX = 50;
+
+function pushHistory() {
+  const snap = serialize();
+  if (history[histIndex] === snap) return;
+  history.splice(histIndex + 1); // やり直し側の枝を破棄
+  history.push(snap);
+  if (history.length > HIST_MAX) history.shift();
+  histIndex = history.length - 1;
+  updateUndoButtons();
+}
+
+function restoreHistory(i) {
+  histIndex = i;
+  deserialize(history[i]);
+  renderInspector();
+  editor.render();
+  saveLocal();
+  runAnalysis();
+  updateUndoButtons();
+}
+
+function undo() { if (histIndex > 0) restoreHistory(histIndex - 1); }
+function redo() { if (histIndex < history.length - 1) restoreHistory(histIndex + 1); }
+
+function updateUndoButtons() {
+  $('#btn-undo').disabled = histIndex <= 0;
+  $('#btn-redo').disabled = histIndex >= history.length - 1;
+}
+
+// 変更の確定: 履歴に積む + 保存 + 再分析
+function commit() {
+  pushHistory();
+  saveLocal();
+  scheduleAnalysis();
+}
+
+$('#btn-undo').addEventListener('click', undo);
+$('#btn-redo').addEventListener('click', redo);
 
 // ---- 分析（変更後に自動実行、デバウンス付き） -------------------------------
 let analysisTimer = null;
@@ -80,8 +123,7 @@ for (const c of CATALOG) {
     setTool('select');
     renderInspector();
     editor.render();
-    saveLocal();
-    scheduleAnalysis();
+    commit();
   });
   palette.appendChild(btn);
 }
@@ -100,19 +142,25 @@ setTool('select');
 function rotateSelected() {
   if (state.selection?.type === 'furniture') {
     const f = findFurniture(state.selection.id);
-    if (f) { f.rot = (f.rot + 90) % 360; editor.render(); renderInspector(); saveLocal(); scheduleAnalysis(); }
+    if (f) { f.rot = (f.rot + 90) % 360; editor.render(); renderInspector(); commit(); }
   } else if (state.selection?.type === 'opening') {
     const o = findOpening(state.selection.id);
-    if (o) { o.swing = -o.swing; editor.render(); saveLocal(); scheduleAnalysis(); }
+    if (o) { o.swing = -o.swing; editor.render(); commit(); }
   }
 }
 function removeSelected() {
-  if (deleteSelected()) { renderInspector(); editor.render(); saveLocal(); scheduleAnalysis(); }
+  if (deleteSelected()) { renderInspector(); editor.render(); commit(); }
 }
 
 window.addEventListener('keydown', e => {
   if (!$('#ai-overlay').hidden) return; // AI解析中は操作禁止
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')) {
+    e.preventDefault();
+    if (e.shiftKey) redo(); else undo();
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key === 'y') { e.preventDefault(); redo(); return; }
   if (e.key === 'r' || e.key === 'R') rotateSelected();
   if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSelected(); }
   if (e.key === 'Escape') { state.selection = null; setTool('select'); renderInspector(); editor.render(); }
@@ -150,8 +198,9 @@ function renderInspector() {
       <p class="muted">${(r.w / 1000).toFixed(2)} × ${(r.h / 1000).toFixed(2)} m ＝ 約${tatami}畳</p>
       <div class="btn-row"><button id="ins-del" class="danger">削除 (Del)</button></div>`;
     $('#ins-name').addEventListener('input', e => { r.name = e.target.value; editor.render(); saveLocal(); });
-    $('#ins-w').addEventListener('change', e => { r.w = Math.max(900, +e.target.value || r.w); editor.render(); saveLocal(); scheduleAnalysis(); });
-    $('#ins-h').addEventListener('change', e => { r.h = Math.max(900, +e.target.value || r.h); editor.render(); saveLocal(); scheduleAnalysis(); });
+    $('#ins-name').addEventListener('change', () => commit());
+    $('#ins-w').addEventListener('change', e => { r.w = Math.max(900, +e.target.value || r.w); editor.render(); commit(); });
+    $('#ins-h').addEventListener('change', e => { r.h = Math.max(900, +e.target.value || r.h); editor.render(); commit(); });
     $('#ins-del').addEventListener('click', removeSelected);
   } else if (s.type === 'opening') {
     const o = findOpening(s.id);
@@ -170,10 +219,10 @@ function renderInspector() {
         <button id="ins-hinge">吊元を反転</button>
       </div>` : ''}
       <div class="btn-row"><button id="ins-del" class="danger">削除 (Del)</button></div>`;
-    $('#ins-width').addEventListener('change', e => { o.width = +e.target.value; editor.render(); saveLocal(); scheduleAnalysis(); });
+    $('#ins-width').addEventListener('change', e => { o.width = +e.target.value; editor.render(); commit(); });
     if (isDoor) {
-      $('#ins-swing').addEventListener('click', () => { o.swing = -o.swing; editor.render(); saveLocal(); scheduleAnalysis(); });
-      $('#ins-hinge').addEventListener('click', () => { o.hinge = o.hinge ? 0 : 1; editor.render(); saveLocal(); scheduleAnalysis(); });
+      $('#ins-swing').addEventListener('click', () => { o.swing = -o.swing; editor.render(); commit(); });
+      $('#ins-hinge').addEventListener('click', () => { o.hinge = o.hinge ? 0 : 1; editor.render(); commit(); });
     }
     $('#ins-del').addEventListener('click', removeSelected);
   }
@@ -198,6 +247,7 @@ tmplSel.addEventListener('change', () => {
   editor.render();
   saveLocal();
   runAnalysis();
+  pushHistory();
 });
 
 // ---- 保存・読み込み・書き出し --------------------------------------------------
@@ -218,6 +268,7 @@ $('#file-import').addEventListener('change', async e => {
     editor.render();
     saveLocal();
     runAnalysis();
+    pushHistory();
   } catch (err) {
     alert('読み込みに失敗しました: ' + err.message);
   }
@@ -365,6 +416,7 @@ async function runAiRecognition() {
     editor.render();
     saveLocal();
     runAnalysis();
+    pushHistory();
   } catch (err) {
     console.error(err);
     if (aiAbort.signal.aborted || (err && err.name === 'AbortError')) {
@@ -426,6 +478,12 @@ async function setView(mode) {
 document.querySelectorAll('.tab-btn').forEach(b =>
   b.addEventListener('click', () => setView(b.dataset.view)));
 $('#btn-refit')?.addEventListener('click', () => viewer?.refitCamera(state));
+$('#btn-extwall')?.addEventListener('click', () => {
+  if (!viewer) return;
+  const v = !viewer.isExteriorTransparent();
+  viewer.setExteriorTransparent(v);
+  $('#btn-extwall').textContent = v ? '🧱 外壁: 透過中' : '🧱 外壁: 表示中';
+});
 
 function resize3d() {
   if (!viewer) return;
@@ -438,3 +496,4 @@ new ResizeObserver(() => { editor.render(); resize3d(); }).observe(stage);
 editor.render();
 renderInspector();
 runAnalysis();
+pushHistory();

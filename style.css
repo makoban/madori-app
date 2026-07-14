@@ -34,6 +34,8 @@ header .sep { width: 1px; height: 22px; background: rgba(255,255,255,0.2); }
   white-space: nowrap;
 }
 .tool-btn:hover, .tab-btn:hover, header button:hover, .file-label:hover { background: #48505c; }
+header button:disabled { opacity: 0.35; cursor: default; }
+header button:disabled:hover { background: #3a4049; }
 .tool-btn.active, .tab-btn.active { background: #2f7fe0; border-color: #2f7fe0; color: #fff; }
 header select { padding: 5px 6px; }
 #file-import { display: none; }
@@ -146,7 +148,7 @@ main { flex: 1; display: flex; min-height: 0; }
 }
 #stage[data-view="3d"] #hint { display: none; }
 
-#view3d-bar { position: absolute; top: 10px; left: 10px; }
+#view3d-bar { position: absolute; top: 10px; left: 10px; display: flex; gap: 8px; }
 #view3d-bar button {
   background: rgba(43,47,54,0.85);
   color: #fff;

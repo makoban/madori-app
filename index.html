@@ -22,6 +22,9 @@
     <button class="tool-btn" data-tool="door">🚪 ドア</button>
     <button class="tool-btn" data-tool="window">🪟 窓</button>
     <div class="sep"></div>
+    <button id="btn-undo" title="元に戻す (Cmd/Ctrl+Z)">↩ 戻す</button>
+    <button id="btn-redo" title="やり直す (Cmd/Ctrl+Shift+Z)">↪ 進む</button>
+    <div class="sep"></div>
     <button class="tab-btn active" data-view="2d">2D編集</button>
     <button class="tab-btn" data-view="3d">3Dビュー</button>
     <div class="sep"></div>
@@ -62,8 +65,11 @@
     <section id="stage" data-view="2d">
       <canvas id="canvas2d"></canvas>
       <canvas id="canvas3d"></canvas>
-      <div id="hint">クリック:選択　ドラッグ:移動　R:回転/開き反転　Del:削除　ホイール:ズーム　右ドラッグ:パン</div>
-      <div id="view3d-bar"><button id="btn-refit">📷 カメラをリセット</button></div>
+      <div id="hint">クリック:選択　ドラッグ:移動　R:回転/開き反転　Del:削除　Cmd/Ctrl+Z:戻す　ホイール:ズーム　右ドラッグ:パン</div>
+      <div id="view3d-bar">
+        <button id="btn-refit">📷 カメラをリセット</button>
+        <button id="btn-extwall">🧱 外壁: 透過中</button>
+      </div>
       <div id="view3d-error" hidden>3Dライブラリ(three.js)の読み込みに失敗しました。ネットワーク接続を確認してください。</div>
     </section>
 

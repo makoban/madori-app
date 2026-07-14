@@ -11,6 +11,40 @@ let renderer, scene, camera, controls, root;
 let raf = null;
 let fitted = false;
 
+// 外壁の透過表示（既定ON: 中が見える）
+let extTransparent = true;
+let extWallMatRef = null;
+let extWallMeshes = [];
+
+export function isExteriorTransparent() { return extTransparent; }
+export function setExteriorTransparent(v) {
+  extTransparent = v;
+  if (extWallMatRef) applyExtTransparency(extWallMatRef);
+  for (const m of extWallMeshes) m.castShadow = !v; // 透過中は影も消す
+}
+
+function applyExtTransparency(mat) {
+  mat.transparent = extTransparent;
+  mat.opacity = extTransparent ? 0.13 : 1;
+  mat.depthWrite = !extTransparent;
+  mat.needsUpdate = true;
+}
+
+// エッジ区間の外側に別の部屋がなければ「外壁」
+function segmentIsExterior(room, edge, mid, rooms) {
+  const OUT = 160; // 壁厚100mmの少し外側を判定
+  let px, py;
+  if (edge.horiz) {
+    px = mid;
+    py = edge.y1 + (Math.abs(edge.y1 - room.y) < 1 ? -OUT : OUT); // 北辺→外は上
+  } else {
+    px = edge.x1 + (Math.abs(edge.x1 - room.x) < 1 ? -OUT : OUT); // 西辺→外は左
+    py = mid;
+  }
+  return !rooms.some(r => r !== room &&
+    px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h);
+}
+
 export function initViewer(canvas) {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.shadowMap.enabled = true;
@@ -80,6 +114,11 @@ export function buildScene(state) {
   const floorMat = new THREE.MeshStandardMaterial({ color: 0xd8b98e, roughness: 0.85 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3efe7, roughness: 0.95 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xa9d3e8, transparent: true, opacity: 0.35, roughness: 0.1 });
+  // 外壁用マテリアル（透過トグル対象）
+  const extWallMat = new THREE.MeshStandardMaterial({ color: 0xf3efe7, roughness: 0.95 });
+  applyExtTransparency(extWallMat);
+  extWallMatRef = extWallMat;
+  extWallMeshes = [];
 
   state.rooms.forEach((r, ri) => {
     // 床
@@ -97,10 +136,18 @@ export function buildScene(state) {
         const midAlong = (seg.a + seg.b) / 2;
         const px = e.horiz ? midAlong : e.x1;
         const pz = e.horiz ? e.y1 : midAlong;
-        const addWall = (y0, y1, mat = wallMat, thick = t) => {
+        // この区間が外壁なら透過対象マテリアルを使う
+        const baseMat = segmentIsExterior(r, e, midAlong, state.rooms) ? extWallMat : wallMat;
+        const addWall = (y0, y1, mat = baseMat, thick = t) => {
           const m = box(e.horiz ? len : thick, y1 - y0, e.horiz ? thick : len, mat);
           m.position.set(px * M, ((y0 + y1) / 2) * M, pz * M);
-          m.castShadow = m.receiveShadow = true;
+          m.receiveShadow = true;
+          if (mat === extWallMat) {
+            m.castShadow = !extTransparent;
+            extWallMeshes.push(m);
+          } else {
+            m.castShadow = true;
+          }
           root.add(m);
         };
         if (seg.type === 'solid') addWall(0, WALL_H);
