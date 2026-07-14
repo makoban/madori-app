@@ -5,6 +5,19 @@
 
 ## 起動方法
 
+### おすすめ: 一体型サーバー（AI読み取りがキー入力なしで使える）
+
+```bash
+cd madori-app
+node server.js
+# ブラウザで http://localhost:8932 を開く
+```
+
+APIキーは環境変数 `GEMINI_API_KEY`、なければ `config.local.js` の `gemini: '...'` から読み込まれます。
+このモードでは、**間取り図画像を開くだけで自動でAI読み取りが始まります**（利用者のキー入力は不要）。
+
+### 静的サーバーのみ（AI読み取りは各自キー入力）
+
 ```bash
 cd madori-app
 python3 -m http.server 8931
@@ -12,6 +25,20 @@ python3 -m http.server 8931
 ```
 
 （ES Modules を使っているため、`index.html` を直接ダブルクリックでは動きません。必ずローカルサーバー経由で開いてください）
+
+## Renderで公開する（キー入力なしの公開版）
+
+1. Render ダッシュボード → **New → Web Service** → GitHubリポジトリ `makoban/madori-app` を接続
+2. 設定:
+   - Runtime: **Node**
+   - Build Command: 空欄のまま（または `npm install`）
+   - Start Command: `node server.js`
+3. **Environment** タブで環境変数を追加: `GEMINI_API_KEY` = あなたのGeminiキー
+4. デプロイ完了後のURL（例 `https://madori-app.onrender.com`）にアクセスすると、
+   誰でも**キー入力なし**で間取り図のAI読み取りが使えます
+
+※ 公開URLを知っている人は誰でもあなたのGemini枠を消費できます。
+   サーバー側でIPごと1時間20回のレート制限をかけています（環境変数 `RATE_MAX` で変更可）。
 
 ## 間取り図画像の読み取り
 

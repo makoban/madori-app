@@ -75,6 +75,7 @@ main { flex: 1; display: flex; min-height: 0; }
 .panel-btn.primary:hover { background: #2a70c6; }
 .panel-btn.primary:disabled { background: #9db9d8; border-color: #9db9d8; cursor: wait; }
 .panel-btn input[type="file"] { display: none; }
+#bg-controls .bg-row[hidden] { display: none; }
 #bg-controls .bg-row {
   display: flex;
   align-items: center;

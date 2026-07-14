@@ -1,0 +1,12 @@
+{
+  "name": "madori-app",
+  "version": "1.0.0",
+  "description": "住宅間取りシミュレーター（2D編集・3Dビュー・動線AI分析・間取り図AI読み取り）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

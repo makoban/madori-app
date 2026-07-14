@@ -5,7 +5,7 @@ import {
 } from './state.js';
 import { analyze } from './analysis.js';
 import { Editor2D } from './editor2d.js';
-import { recognizeFloorplan } from './ai-import.js';
+import { recognizeFloorplan, detectServer } from './ai-import.js';
 
 const $ = sel => document.querySelector(sel);
 
@@ -268,6 +268,14 @@ $('#bg-file').addEventListener('change', e => {
     $('#bg-visible').checked = true;
     $('#ai-status').textContent = '';
     editor.render();
+    // キー不要サーバー or 設定済みキーがあれば自動でAI読み取り開始
+    detectServer().then(info => {
+      const engine = engineSel.value;
+      const hasKey = !!(((window.MADORI_KEYS || {})[engine] || '').trim() ||
+        (localStorage.getItem(AI_KEY_STORE[engine]) || '').trim());
+      if (info || hasKey) runAiRecognition();
+      else $('#ai-status').textContent = '「🤖 AIで自動読み取り」を押すと間取りを自動構築します。';
+    });
   };
   img.src = URL.createObjectURL(file);
   e.target.value = '';
@@ -288,17 +296,28 @@ const engineSel = $('#ai-engine');
 engineSel.value = localStorage.getItem('madori-ai-engine') || 'claude';
 engineSel.addEventListener('change', () => localStorage.setItem('madori-ai-engine', engineSel.value));
 
-$('#btn-ai').addEventListener('click', async () => {
+// キー不要サーバー（server.js / Render）が見つかったらエンジン選択を隠す
+detectServer().then(info => {
+  if (info) engineSel.closest('.bg-row').hidden = true;
+});
+
+async function runAiRecognition() {
   if (!bgFile) { alert('先に間取り図画像を開いてください。'); return; }
-  const engine = engineSel.value;
-  // キーの優先順位: config.local.js > localStorage > 入力ダイアログ
-  const cfgKey = ((window.MADORI_KEYS || {})[engine] || '').trim();
-  const fromConfig = !!cfgKey;
-  let key = cfgKey || (localStorage.getItem(AI_KEY_STORE[engine]) || '').trim();
-  if (!key) {
-    key = (prompt(AI_KEY_HELP[engine]) || '').trim();
-    if (!key) return;
-    localStorage.setItem(AI_KEY_STORE[engine], key);
+  const serverInfo = await detectServer();
+  let engine, key = '', fromConfig = false;
+  if (serverInfo) {
+    engine = 'server'; // サーバーがキーを持っているので入力不要
+  } else {
+    engine = engineSel.value;
+    // キーの優先順位: config.local.js > localStorage > 入力ダイアログ
+    const cfgKey = ((window.MADORI_KEYS || {})[engine] || '').trim();
+    fromConfig = !!cfgKey;
+    key = cfgKey || (localStorage.getItem(AI_KEY_STORE[engine]) || '').trim();
+    if (!key) {
+      key = (prompt(AI_KEY_HELP[engine]) || '').trim();
+      if (!key) return;
+      localStorage.setItem(AI_KEY_STORE[engine], key);
+    }
   }
   if ((state.rooms.length || state.furniture.length) &&
     !confirm('現在の間取り・家具をAIの読み取り結果で置き換えます。よろしいですか？')) return;
@@ -320,7 +339,7 @@ $('#btn-ai').addEventListener('click', async () => {
     console.error(err);
     status.textContent = '';
     const msg = (err && err.message) ? err.message : String(err);
-    const keyProblem = err && (err.status === 401 ||
+    const keyProblem = engine !== 'server' && err && (err.status === 401 ||
       (err.status === 400 || err.status === 403) && /api key|permission/i.test(msg));
     if (keyProblem) {
       if (fromConfig) {
@@ -338,7 +357,9 @@ $('#btn-ai').addEventListener('click', async () => {
   } finally {
     btn.disabled = false;
   }
-});
+}
+
+$('#btn-ai').addEventListener('click', runAiRecognition);
 
 // ---- 2D/3D タブ ---------------------------------------------------------------
 let viewer = null;

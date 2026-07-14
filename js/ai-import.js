@@ -102,6 +102,38 @@ function loadSdk() {
   return sdkPromise;
 }
 
+// ---- キー不要のサーバー中継（server.js / Render） ---------------------------
+// 同一オリジンの /api/recognize、または window.MADORI_API_ENDPOINT で指定した外部URLを使う
+const apiBase = () => (window.MADORI_API_ENDPOINT || '').replace(/\/$/, '');
+
+let serverInfoPromise = null;
+export function detectServer() {
+  if (!serverInfoPromise) {
+    serverInfoPromise = fetch(apiBase() + '/api/health', { signal: AbortSignal.timeout(4000) })
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => (j && j.ok && j.keyConfigured ? j : null))
+      .catch(() => null);
+  }
+  return serverInfoPromise;
+}
+
+async function callServer(imageData, onStatus) {
+  onStatus('AIが間取り図を解析中…（キー不要・30秒〜1分ほどかかることがあります）');
+  const resp = await fetch(apiBase() + '/api/recognize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ image: imageData, mimeType: 'image/png' }),
+  });
+  if (!resp.ok) {
+    let msg = `HTTP ${resp.status}`;
+    try { msg = (await resp.json()).error || msg; } catch { /* ignore */ }
+    const err = new Error(msg);
+    err.status = resp.status;
+    throw err;
+  }
+  return resp.json();
+}
+
 // 画像を縮小してbase64化（長辺2000pxまで・PNG）
 async function fileToBase64Png(file, maxDim = 2000) {
   const bitmap = await createImageBitmap(file);
@@ -117,8 +149,8 @@ async function fileToBase64Png(file, maxDim = 2000) {
 export async function recognizeFloorplan(file, { engine = 'claude', apiKey }, onStatus = () => {}) {
   onStatus('画像を準備中…');
   const imageData = await fileToBase64Png(file);
-  const data = engine === 'gemini'
-    ? await callGemini(imageData, apiKey, onStatus)
+  const data = engine === 'server' ? await callServer(imageData, onStatus)
+    : engine === 'gemini' ? await callGemini(imageData, apiKey, onStatus)
     : await callClaude(imageData, apiKey, onStatus);
   return toLayout(data);
 }
