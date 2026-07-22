@@ -8,7 +8,7 @@
 //   Build Command: （空でOK / npm install）
 //   Start Command: node server.js
 //   Environment:   GEMINI_API_KEY = AIza...（必須）
-//                  GEMINI_MODEL   = gemini-flash-latest（任意）
+//                  GEMINI_MODEL   = gemini-2.5-flash（任意）
 //                  RATE_MAX       = 1時間あたりのIP毎回数上限（任意・既定20）
 
 const http = require('http');
@@ -16,7 +16,12 @@ const fs = require('fs');
 const path = require('path');
 
 const PORT = process.env.PORT || 8932;
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
+const PINNED_GEMINI_MODEL = 'gemini-2.5-flash';
+const configuredModel = (process.env.GEMINI_MODEL || '').trim();
+// `gemini-flash-latest` はGoogle側で中身が世代交代するため、旧設定が残っていても固定名に読み替える。
+const MODEL = !configuredModel || configuredModel === 'gemini-flash-latest'
+  ? PINNED_GEMINI_MODEL
+  : configuredModel;
 const RATE_MAX = parseInt(process.env.RATE_MAX || '20', 10);
 const ROOT = __dirname;
 

@@ -60,8 +60,13 @@ const PROMPT = `この住宅の間取り図を解析して、部屋・ドア・�
 - 図から読み取れない寸法は上記の目安から推定する`;
 
 // Gemini用のresponseSchema（同じ構造をGeminiのスキーマ形式で表現）
-// config.local.js で window.MADORI_GEMINI_MODEL = 'gemini-pro-latest' などに変更可能
-const geminiModel = () => window.MADORI_GEMINI_MODEL || 'gemini-flash-latest';
+// config.local.js で明示的な実体名に変更可能。latest別名は世代交代するため使わない。
+const geminiModel = () => {
+  const configured = window.MADORI_GEMINI_MODEL;
+  return !configured || configured === 'gemini-flash-latest'
+    ? 'gemini-2.5-flash'
+    : configured;
+};
 const GEMINI_SCHEMA = {
   type: 'OBJECT',
   properties: {
